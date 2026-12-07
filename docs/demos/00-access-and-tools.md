@@ -36,6 +36,10 @@ addresses. The instructor gives you `N`, `A` and `B`; the examples below use `1`
 | vCenter | `https://vcenter0<N>.demo.lab-paragonmicro.com/ui` |
 | Site A console | `https://console-openshift-console.apps.<A>.demo.lab-paragonmicro.com` |
 | Site B console | `https://console-openshift-console.apps.<B>.demo.lab-paragonmicro.com` |
+| ACM hub (both clusters, DR) | `https://console-openshift-console.apps.<B>.demo.lab-paragonmicro.com/multicloud/infrastructure/clusters/managed` |
+
+Bookmark all four. The **ACM hub lives on site B** and manages both clusters; each OpenShift console works on its own
+cluster. In the hub's cluster list, a cluster's name → **Console URL** opens that cluster's console in a new tab.
 
 ---
 
@@ -56,8 +60,13 @@ addresses. The instructor gives you `N`, `A` and `B`; the examples below use `1`
 
 1. Open the **site A** console tab and choose **Entra (SSO)**. Your vCenter sign-in carries over.
 2. Do the same in the **site B** console tab.
-3. In each, **Home → Projects** shows your own project, named your class ID (for example `student-01-0024-012`). You
-    are admin there.
+3. If a console opens on **Fleet Management** (the ACM view: *All Clusters*, possibly empty), switch the menu at the
+    top left to **Core platform**. That is the cluster's own view, where every demo starts. Use the ACM hub tab when a
+    demo says *on the hub*.
+4. In each, **Home → Projects** shows your own project, named your class ID (for example `student-01-0024-012`). You
+    are admin there. Shared things live in other projects: MTV's providers, maps and plans in **`openshift-mtv`**, the
+    class's PostgreSQL template `ovedr-centos10-postgres` in **`openshift`** (turn on **Show default projects** in the
+    project menu, or pick **All projects**), and the VLAN networks `vmnet23/24/25` in **`default`**.
 
 ---
 

@@ -107,14 +107,14 @@ information concerns are fine for a cold migration.*
 
 | Concern | What it means | Fix |
 |---|---|---|
-| **VMNetworksNotMapped** (critical) | Your VM's NIC is on a vSphere network (`vm-network`) that the plan's **network map** has no row for | Map `vm-network` |
+| **VMNetworksNotMapped** (critical) | Your VM's NIC is on a vSphere network (`vlan23-vm-1`) that the plan's **network map** has no row for | Map `vlan23-vm-1` |
 | **VMStorageNotMapped** (critical) | Your VM's disks are on a datastore (`coresan01_data00`) that the plan's **storage map** has no row for | Map `coresan01_data00` |
 | VM snapshot detected (info) | Your VM has a snapshot. MTV migrates the VM's **current** state | Nothing to do |
 | Disk serial numbers may be truncated (info) | SCSI serials are shortened on OpenShift | Nothing to do |
 
 **Fix in the console:** open the plan → **Mappings** tab → **Edit mappings**:
 
-1. **Network:** source `vm-network` → target **your VLAN's bridge** `default/vmnet23` (keeps your address).
+1. **Network:** source `vlan23-vm-1` → target **your VLAN's bridge** `default/vmnet23` (keeps your address).
 2. **Storage:** source `coresan01_data00` → target `ocs-storagecluster-ceph-rbd-virtualization`.
 3. **Save.** The concerns clear within a minute, and the status changes from *Cannot start* to *Ready*.
 
@@ -355,7 +355,7 @@ oc -n openshift-mtv get plan d1-win-pg-s01 -o json | jq -r '(.status.migration.v
 
 | Tab | What you see |
 |---|---|
-| **Configuration → Network** | one NIC on **`default/vmnet23`**: your VLAN's bridge, the same VLAN the VM had on vSphere (port group `vm-network`, VLAN 23) |
+| **Configuration → Network** | one NIC on **`default/vmnet23`**: your VLAN's bridge, the same VLAN the VM had on vSphere (port group `vlan23-vm-1`, VLAN 23) |
 | **Configuration → Storage** | **three** disks, now persistent volume claims on **`ocs-storagecluster-ceph-rbd-virtualization`** (ODF): 32 GB `C:`, 1 GB data, 256 MB WAL (60 GB / 10 GB / 5 GB on a VM built before 2026-10-15) |
 
 ```bash
@@ -466,7 +466,7 @@ second run changes nothing. In order:
 |---|---|---|
 | `mtv-install` | Ansible role `mtv_operator` | checks MTV (installed by the OpenShift build, option `ove: cnv-mtv`), sets the pre-copy interval, grants students the right to create plans and migrations |
 | `mtv-fabric` | `automation/customize/mtv_fabric.sh` | the link to vCenter (a Secret + a **Provider**), and the **NetworkMap**s and **StorageMap** |
-| `stage` | `automation/customize/stage.sh` | one cold **Plan** per class VM, `d1-<vm>`, **not started** (no warm plans: cold only, Demo 2 is coming soon) |
+| `stage` | `automation/customize/stage.sh` | one cold **Plan** per class VM, `d1-<vm>`, **not started**, plus a warm `d2-<vm>` (Demo 2, coming soon: staged so you can see it, flagged by MTV, not runnable here) |
 | `migration-test` | `automation/test/migrate_both.sh` | the proof: a test clone migrates from vSphere to each site with the same Plan + Migration you used, and its data is checked (action `test-migration`) |
 
 The chain MTV follows, and each object as the lab declares it (the Secret's password never appears in the code: CI
@@ -489,7 +489,7 @@ metadata: { name: ovedr-vcenter01-net-bridge, namespace: openshift-mtv }
 spec:
   provider: { source: { name: ovedr-vcenter01, namespace: openshift-mtv }, destination: { name: host, namespace: openshift-mtv } }
   map:
-    - { source: { name: vm-network }, destination: { type: multus, name: vmnet23, namespace: default } }
+    - { source: { name: vlan23-vm-1 }, destination: { type: multus, name: vmnet23, namespace: default } }
 ---
 # 3 · StorageMap: vSphere datastore → OpenShift storage class (ODF on site A)
 apiVersion: forklift.konveyor.io/v1beta1

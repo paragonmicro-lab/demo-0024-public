@@ -22,7 +22,7 @@ ask you to do the **last step** yourself (start your migration). This guide is h
 
 | Built by | What | Where |
 |---|---|---|
-| **demo-vmware** (core-web dispatches it) | vCenter `vcenter0<N>`, 4 nested ESXi hosts (vSphere/VCF **9** by default, 8 when the booking picks `vmware_version: 8`), the shared NFS datastore `coresan01_data00` (the ISO library; the class VMs live there only on a `vmware_storage: na` booking, on **vSAN** with `vsan`); by default (`vmware_storage: local`, both classes, 2026-10-17) each class VM sits on **its own ESXi host's** SSD datastore `esxi-lz<N>-NN-vmfs00`: student01 on `esxi-lz<N>-01`, student02 on `esxi-lz<N>-02`, …, the instructor's on the last host), port group `vm-network` on VLAN 22+N, your vCenter folder `vms/students/<your ID>` | vSphere `lzN` |
+| **demo-vmware** (core-web dispatches it) | vCenter `vcenter0<N>`, 4 nested ESXi hosts (vSphere/VCF **9** by default, 8 when the booking picks `vmware_version: 8`), the shared NFS datastore `coresan01_data00` (the ISO library; the class VMs live there only on a `vmware_storage: na` booking, on **vSAN** with `vsan`); by default (`vmware_storage: local`, both classes, 2026-10-17) each class VM sits on **its own ESXi host's** SSD datastore `esxi-lz<N>-NN-vmfs00`: student01 on `esxi-lz<N>-01`, student02 on `esxi-lz<N>-02`, …, the instructor's on the last host), port group `vlan<22+N>-vm-<N>` (lz1: `vlan23-vm-1`) on VLAN 22+N, your vCenter folder `vms/students/<your ID>` | vSphere `lzN` |
 | **demo-openshift** (core-web dispatches it, twice) | One tested **stack** of OpenShift + every operator, the same on both sites: the booking's `ocp_version` picks it by id (default `4.22-3` = OpenShift 4.22.22; `latest` = the newest validated stack; only validated stacks are offered). OpenShift Virtualization with MTV (`ove: cnv-mtv`, at the default `migration_tools: both`), ACM and cert-manager, NMState bridges + NADs per VLAN, `nfs-csi` storage, and **ODF on both sites** at the default `storage: odf` | site A `<A>` and site B `<B>` |
 | **this demo's CI** (`customize`, sections S.5–S.12) | MTV, providers, maps, the class namespace, the class VMs, demo prep, the staged plans | all three |
 | **you** | start your own migration plan (Demo 1 / 1c), then everything in the demo guides | |
@@ -124,11 +124,11 @@ YAML
 **What was built (demo-openshift):** the **Kubernetes NMState** operator, and on every node a Linux bridge
 `br<VLAN>` on the trunk NIC for each lab VLAN. Each bridge is a `NodeNetworkConfigurationPolicy` (NNCP) named
 `br<VLAN>-policy`. In `default` there is a `NetworkAttachmentDefinition` (NAD) `vmnet<VLAN>` that lets a VM plug into
-that bridge. The VLAN is the same one the vSphere port group `vm-network` uses, so a migrated VM can **keep its address**.
+that bridge. The VLAN is the same one the vSphere port group `vlan<22+N>-vm-<N>` (lz1: `vlan23-vm-1`) uses, so a migrated VM can **keep its address**.
 
 | vSphere | OpenShift |
 |---|---|
-| port group `vm-network`, VLAN 22+N | NNCP `br<22+N>-policy` → bridge `br<22+N>` → NAD `default/vmnet<22+N>` |
+| port group `vlan<22+N>-vm-<N>`, VLAN 22+N | NNCP `br<22+N>-policy` → bridge `br<22+N>` → NAD `default/vmnet<22+N>` |
 
 **Check:**
 
@@ -450,8 +450,8 @@ service-account token, CA certificate. 📸 `S-mtv-provider-ocp`
 
 | Map | Source → destination | Why |
 |---|---|---|
-| `ovedr-vcenter0<N>-net` | vSphere `vm-network` → **pod** network | works everywhere; the VM gets a new, cluster-internal address |
-| `ovedr-vcenter0<N>-net-bridge` | vSphere `vm-network` → **multus** `default/vmnet<22+N>` | the VM stays on its VLAN and **keeps its own address**. Created only when the NAD's bridge is **Available** |
+| `ovedr-vcenter0<N>-net` | vSphere `vlan<22+N>-vm-<N>` → **pod** network | works everywhere; the VM gets a new, cluster-internal address |
+| `ovedr-vcenter0<N>-net-bridge` | vSphere `vlan<22+N>-vm-<N>` → **multus** `default/vmnet<22+N>` | the VM stays on its VLAN and **keeps its own address**. Created only when the NAD's bridge is **Available** |
 | `ovedr-vcenter0<N>-storage` | datastore `coresan01_data00`, plus the **vSAN** datastore (`vmware_storage: vsan`) or every host's `esxi-lz<N>-NN-vmfs00` (`vmware_storage: local`) → **this site's** class | site A: `ocs-storagecluster-ceph-rbd-virtualization`; site B: `nfs-csi` |
 | `ovedr-ocp-<peer>-net` | pod → pod, plus each VLAN NAD present on **both** sites → the same NAD | OVE ⇄ OVE |
 | `ovedr-ocp-<peer>-storage` | **the peer's** class → **this** site's class | OVE ⇄ OVE converts ODF ⇄ NFS: the disks are copied into the destination's storage |
@@ -473,7 +473,7 @@ kind: NetworkMap
 metadata: { name: my-net-bridge, namespace: openshift-mtv }
 spec:
   provider: { source: { name: $P, namespace: openshift-mtv }, destination: { name: host, namespace: openshift-mtv } }
-  map: [ { source: { name: vm-network }, destination: { type: multus, name: vmnet${VLAN}, namespace: default } } ]
+  map: [ { source: { name: vlan${VLAN}-vm-${N} }, destination: { type: multus, name: vmnet${VLAN}, namespace: default } } ]
 ---
 apiVersion: forklift.konveyor.io/v1beta1
 kind: StorageMap
@@ -689,7 +689,7 @@ export GOVC_URL="https://vcenter0$N.$DOMAIN"                 # credentials from 
 F=/datacenter01/vm/vms/ovedr; POOL="/datacenter01/host/cluster-lz$N/Resources"; ISO_DS=coresan01_data00
 DS=coresan01_data00            # the VM's datastore: vsan → the vSAN one; local → its host's esxi-lz$N-NN-vmfs00 (add -host)
 govc vm.create -on=false -folder "$F" -pool "$POOL" -ds "$DS" -c 4 -m 8192 -g windows2019srvNext_64Guest \
-  -firmware bios -net vm-network -net.adapter e1000e -disk.controller lsilogic-sas -disk 32GB \
+  -firmware bios -net "vlan$((22+N))-vm-$N" -net.adapter e1000e -disk.controller lsilogic-sas -disk 32GB \
   -iso '<path of the Windows ISO>' -iso-datastore "$ISO_DS" my-win-pg
 govc vm.disk.create -vm my-win-pg -ds "$DS" -name my-win-pg/log  -size 256MB
 govc vm.disk.create -vm my-win-pg -ds "$DS" -name my-win-pg/data -size 1GB
@@ -722,9 +722,9 @@ govc object.mv "$F/my-win-pg-s01" '/datacenter01/vm/vms/students/<student ID>'
 Each plan targets **its VM's owner's namespace**: a student's VM lands in that student's own namespace (their class ID,
 `$VMNS`), the instructor's `win-pg-i01` in `ovedr-app`. It uses the **bridge** network map when it exists (your VM keeps its own address), plus the
 site's storage map. CI waits until every plan is **Ready**: MTV found the VM and the maps validate. **No plan is started.**
-That is the one step left to you (Demo 1). **No warm plan is staged** (cold only, lab admin 2026-11-15: warm needs
-VDDK, which the lab doesn't have; Demo 2 is coming soon). A `d2-<vm>` plan left by an older run is deleted unless it
-has started. Both sites are staged the same (since 2026-10-16), but **the demos
+That is the one step left to you (Demo 1). A **warm** plan `d2-<vm>` (lands as `<vm>-warm`) is staged beside it
+(lab admin 2026-12-07) so the class can see Demo 2's shape; it is **not runnable here** (no VDDK, Demo 2 is coming
+soon), MTV flags it, and CI reports it without failing. Both sites are staged the same (since 2026-10-16), but **the demos
 start site A's plan only**: both sites share the VM's VLAN, so starting a plan on both would bring up two copies of
 your VM at one address. Your VM reaches site B from site A in Demo 1d, with a plan you build. Each demo's own addendum shows its objects as code. A plan that has started is never touched again.
 
@@ -1190,7 +1190,7 @@ public registry. In a real migration project this is one of the first prerequisi
 
 So nothing is redistributed, the licensed file leaves the lab's private storage only into the lab's own clusters, and a
 booking never waits on a download. If no saved image exists yet, the `vddk` job warns and Demo 2 shows **blocked**; the
-cold class runs as normal. (This lab has no saved image and stages no warm plans: cold only, 2026-11-15.)
+cold class runs as normal. (This lab has no saved image: the staged warm `d2-*` plans show MTV's concern and are not run, 2026-12-07.)
 
 **Where Broadcom keeps it:** VDDK moved to Broadcom's developer portal
 ([developer.broadcom.com → SDKs → VMware Virtual Disk Development Kit](https://developer.broadcom.com/sdks/vmware-virtual-disk-development-kit-vddk/latest)),
