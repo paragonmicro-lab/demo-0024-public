@@ -1270,7 +1270,7 @@ ask you to do the <strong>last step</strong> yourself (start your migration). Th
 <tbody>
 <tr>
 <td><strong>demo-vmware</strong> (core-web dispatches it)</td>
-<td>vCenter <code>vcenter0&lt;N&gt;</code>, 4 nested ESXi hosts (vSphere/VCF <strong>9</strong> by default, 8 when the booking picks <code>vmware_version: 8</code>), the shared NFS datastore <code>coresan01_data00</code> (the ISO library; the class VMs live there only on a <code>vmware_storage: na</code> booking, on <strong>vSAN</strong> with <code>vsan</code>); by default (<code>vmware_storage: local</code>, both classes, 2026-10-17) each class VM sits on <strong>its own ESXi host's</strong> SSD datastore <code>esxi-lz&lt;N&gt;-NN-vmfs00</code>: student01 on <code>esxi-lz&lt;N&gt;-01</code>, student02 on <code>esxi-lz&lt;N&gt;-02</code>, …, the instructor's on the last host), port group <code>vm-network</code> on VLAN 22+N, your vCenter folder <code>vms/students/&lt;your ID&gt;</code></td>
+<td>vCenter <code>vcenter0&lt;N&gt;</code>, 4 nested ESXi hosts (vSphere/VCF <strong>9</strong> by default, 8 when the booking picks <code>vmware_version: 8</code>), the shared NFS datastore <code>coresan01_data00</code> (the ISO library; the class VMs live there only on a <code>vmware_storage: na</code> booking, on <strong>vSAN</strong> with <code>vsan</code>); by default (<code>vmware_storage: local</code>, both classes, 2026-10-17) each class VM sits on <strong>its own ESXi host's</strong> SSD datastore <code>esxi-lz&lt;N&gt;-NN-vmfs00</code>: student01 on <code>esxi-lz&lt;N&gt;-01</code>, student02 on <code>esxi-lz&lt;N&gt;-02</code>, …, the instructor's on the last host), port group <code>vlan&lt;22+N&gt;-vm-&lt;N&gt;</code> (lz1: <code>vlan23-vm-1</code>) on VLAN 22+N, your vCenter folder <code>vms/students/&lt;your ID&gt;</code></td>
 <td>vSphere <code>lzN</code></td>
 </tr>
 <tr>
@@ -1367,7 +1367,7 @@ oc<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span
 <p><strong>What was built (demo-openshift):</strong> the <strong>Kubernetes NMState</strong> operator, and on every node a Linux bridge
 <code>br&lt;VLAN&gt;</code> on the trunk NIC for each lab VLAN. Each bridge is a <code>NodeNetworkConfigurationPolicy</code> (NNCP) named
 <code>br&lt;VLAN&gt;-policy</code>. In <code>default</code> there is a <code>NetworkAttachmentDefinition</code> (NAD) <code>vmnet&lt;VLAN&gt;</code> that lets a VM plug into
-that bridge. The VLAN is the same one the vSphere port group <code>vm-network</code> uses, so a migrated VM can <strong>keep its address</strong>.</p>
+that bridge. The VLAN is the same one the vSphere port group <code>vlan&lt;22+N&gt;-vm-&lt;N&gt;</code> (lz1: <code>vlan23-vm-1</code>) uses, so a migrated VM can <strong>keep its address</strong>.</p>
 <table>
 <thead>
 <tr>
@@ -1377,7 +1377,7 @@ that bridge. The VLAN is the same one the vSphere port group <code>vm-network</c
 </thead>
 <tbody>
 <tr>
-<td>port group <code>vm-network</code>, VLAN 22+N</td>
+<td>port group <code>vlan&lt;22+N&gt;-vm-&lt;N&gt;</code>, VLAN 22+N</td>
 <td>NNCP <code>br&lt;22+N&gt;-policy</code> → bridge <code>br&lt;22+N&gt;</code> → NAD <code>default/vmnet&lt;22+N&gt;</code></td>
 </tr>
 </tbody>
@@ -1661,12 +1661,12 @@ service-account token, CA certificate. 📸 <code>S-mtv-provider-ocp</code></p>
 <tbody>
 <tr>
 <td><code>ovedr-vcenter0&lt;N&gt;-net</code></td>
-<td>vSphere <code>vm-network</code> → <strong>pod</strong> network</td>
+<td>vSphere <code>vlan&lt;22+N&gt;-vm-&lt;N&gt;</code> → <strong>pod</strong> network</td>
 <td>works everywhere; the VM gets a new, cluster-internal address</td>
 </tr>
 <tr>
 <td><code>ovedr-vcenter0&lt;N&gt;-net-bridge</code></td>
-<td>vSphere <code>vm-network</code> → <strong>multus</strong> <code>default/vmnet&lt;22+N&gt;</code></td>
+<td>vSphere <code>vlan&lt;22+N&gt;-vm-&lt;N&gt;</code> → <strong>multus</strong> <code>default/vmnet&lt;22+N&gt;</code></td>
 <td>the VM stays on its VLAN and <strong>keeps its own address</strong>. Created only when the NAD's bridge is <strong>Available</strong></td>
 </tr>
 <tr>
@@ -1698,7 +1698,7 @@ oc<span class="w"> </span>--context<span class="w"> </span>site-a<span class="w"
 <span class="s">metadata: { name: my-net-bridge, namespace: openshift-mtv }</span>
 <span class="s">spec:</span>
 <span class="s">  provider: { source: { name: $P, namespace: openshift-mtv }, destination: { name: host, namespace: openshift-mtv } }</span>
-<span class="s">  map: [ { source: { name: vm-network }, destination: { type: multus, name: vmnet${VLAN}, namespace: default } } ]</span>
+<span class="s">  map: [ { source: { name: vlan${VLAN}-vm-${N} }, destination: { type: multus, name: vmnet${VLAN}, namespace: default } } ]</span>
 <span class="s">---</span>
 <span class="s">apiVersion: forklift.konveyor.io/v1beta1</span>
 <span class="s">kind: StorageMap</span>
@@ -1867,7 +1867,7 @@ Configure → Hardware (three disks). 📸 <code>S-vm-in-student-folder</code> �
 <span class="nv">F</span><span class="o">=</span>/datacenter01/vm/vms/ovedr<span class="p">;</span><span class="w"> </span><span class="nv">POOL</span><span class="o">=</span><span class="s2">"/datacenter01/host/cluster-lz</span><span class="nv">$N</span><span class="s2">/Resources"</span><span class="p">;</span><span class="w"> </span><span class="nv">ISO_DS</span><span class="o">=</span>coresan01_data00
 <span class="nv">DS</span><span class="o">=</span>coresan01_data00<span class="w">            </span><span class="c1"># the VM's datastore: vsan → the vSAN one; local → its host's esxi-lz$N-NN-vmfs00 (add -host)</span>
 govc<span class="w"> </span>vm.create<span class="w"> </span>-on<span class="o">=</span><span class="nb">false</span><span class="w"> </span>-folder<span class="w"> </span><span class="s2">"</span><span class="nv">$F</span><span class="s2">"</span><span class="w"> </span>-pool<span class="w"> </span><span class="s2">"</span><span class="nv">$POOL</span><span class="s2">"</span><span class="w"> </span>-ds<span class="w"> </span><span class="s2">"</span><span class="nv">$DS</span><span class="s2">"</span><span class="w"> </span>-c<span class="w"> </span><span class="m">4</span><span class="w"> </span>-m<span class="w"> </span><span class="m">8192</span><span class="w"> </span>-g<span class="w"> </span>windows2019srvNext_64Guest<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>-firmware<span class="w"> </span>bios<span class="w"> </span>-net<span class="w"> </span>vm-network<span class="w"> </span>-net.adapter<span class="w"> </span>e1000e<span class="w"> </span>-disk.controller<span class="w"> </span>lsilogic-sas<span class="w"> </span>-disk<span class="w"> </span>32GB<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-firmware<span class="w"> </span>bios<span class="w"> </span>-net<span class="w"> </span><span class="s2">"vlan</span><span class="k">$((</span><span class="m">22</span><span class="o">+</span><span class="nv">N</span><span class="k">))</span><span class="s2">-vm-</span><span class="nv">$N</span><span class="s2">"</span><span class="w"> </span>-net.adapter<span class="w"> </span>e1000e<span class="w"> </span>-disk.controller<span class="w"> </span>lsilogic-sas<span class="w"> </span>-disk<span class="w"> </span>32GB<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-iso<span class="w"> </span><span class="s1">'&lt;path of the Windows ISO&gt;'</span><span class="w"> </span>-iso-datastore<span class="w"> </span><span class="s2">"</span><span class="nv">$ISO_DS</span><span class="s2">"</span><span class="w"> </span>my-win-pg
 govc<span class="w"> </span>vm.disk.create<span class="w"> </span>-vm<span class="w"> </span>my-win-pg<span class="w"> </span>-ds<span class="w"> </span><span class="s2">"</span><span class="nv">$DS</span><span class="s2">"</span><span class="w"> </span>-name<span class="w"> </span>my-win-pg/log<span class="w">  </span>-size<span class="w"> </span>256MB
 govc<span class="w"> </span>vm.disk.create<span class="w"> </span>-vm<span class="w"> </span>my-win-pg<span class="w"> </span>-ds<span class="w"> </span><span class="s2">"</span><span class="nv">$DS</span><span class="s2">"</span><span class="w"> </span>-name<span class="w"> </span>my-win-pg/data<span class="w"> </span>-size<span class="w"> </span>1GB
@@ -1906,9 +1906,9 @@ govc<span class="w"> </span>object.mv<span class="w"> </span><span class="s2">"<
 <p>Each plan targets <strong>its VM's owner's namespace</strong>: a student's VM lands in that student's own namespace (their class ID,
 <code>$VMNS</code>), the instructor's <code>win-pg-i01</code> in <code>ovedr-app</code>. It uses the <strong>bridge</strong> network map when it exists (your VM keeps its own address), plus the
 site's storage map. CI waits until every plan is <strong>Ready</strong>: MTV found the VM and the maps validate. <strong>No plan is started.</strong>
-That is the one step left to you (Demo 1). <strong>No warm plan is staged</strong> (cold only, lab admin 2026-11-15: warm needs
-VDDK, which the lab doesn't have; Demo 2 is coming soon). A <code>d2-&lt;vm&gt;</code> plan left by an older run is deleted unless it
-has started. Both sites are staged the same (since 2026-10-16), but <strong>the demos
+That is the one step left to you (Demo 1). A <strong>warm</strong> plan <code>d2-&lt;vm&gt;</code> (lands as <code>&lt;vm&gt;-warm</code>) is staged beside it
+(lab admin 2026-12-07) so the class can see Demo 2's shape; it is <strong>not runnable here</strong> (no VDDK, Demo 2 is coming
+soon), MTV flags it, and CI reports it without failing. Both sites are staged the same (since 2026-10-16), but <strong>the demos
 start site A's plan only</strong>: both sites share the VM's VLAN, so starting a plan on both would bring up two copies of
 your VM at one address. Your VM reaches site B from site A in Demo 1d, with a plan you build. Each demo's own addendum shows its objects as code. A plan that has started is never touched again.</p>
 <p><strong>Check:</strong></p>
@@ -2494,7 +2494,7 @@ oc<span class="w"> </span>-n<span class="w"> </span>openshift-mtv<span class="w"
 </ol>
 <p>So nothing is redistributed, the licensed file leaves the lab's private storage only into the lab's own clusters, and a
 booking never waits on a download. If no saved image exists yet, the <code>vddk</code> job warns and Demo 2 shows <strong>blocked</strong>; the
-cold class runs as normal. (This lab has no saved image and stages no warm plans: cold only, 2026-11-15.)</p>
+cold class runs as normal. (This lab has no saved image: the staged warm <code>d2-*</code> plans show MTV's concern and are not run, 2026-12-07.)</p>
 <p><strong>Where Broadcom keeps it:</strong> VDDK moved to Broadcom's developer portal
 (<a href="https://developer.broadcom.com/sdks/vmware-virtual-disk-development-kit-vddk/latest">developer.broadcom.com → SDKs → VMware Virtual Disk Development Kit</a>),
 behind a Broadcom sign-in. Older VMware download links no longer work. Use a VDDK version your vSphere release and your

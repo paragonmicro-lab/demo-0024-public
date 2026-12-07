@@ -1136,8 +1136,8 @@ information concerns are fine for a cold migration.</em></p>
 <tbody>
 <tr>
 <td><strong>VMNetworksNotMapped</strong> (critical)</td>
-<td>Your VM's NIC is on a vSphere network (<code>vm-network</code>) that the plan's <strong>network map</strong> has no row for</td>
-<td>Map <code>vm-network</code></td>
+<td>Your VM's NIC is on a vSphere network (<code>vlan23-vm-1</code>) that the plan's <strong>network map</strong> has no row for</td>
+<td>Map <code>vlan23-vm-1</code></td>
 </tr>
 <tr>
 <td><strong>VMStorageNotMapped</strong> (critical)</td>
@@ -1158,7 +1158,7 @@ information concerns are fine for a cold migration.</em></p>
 </table>
 <p><strong>Fix in the console:</strong> open the plan → <strong>Mappings</strong> tab → <strong>Edit mappings</strong>:</p>
 <ol>
-<li><strong>Network:</strong> source <code>vm-network</code> → target <strong>your VLAN's bridge</strong> <code>default/vmnet23</code> (keeps your address).</li>
+<li><strong>Network:</strong> source <code>vlan23-vm-1</code> → target <strong>your VLAN's bridge</strong> <code>default/vmnet23</code> (keeps your address).</li>
 <li><strong>Storage:</strong> source <code>coresan01_data00</code> → target <code>ocs-storagecluster-ceph-rbd-virtualization</code>.</li>
 <li><strong>Save.</strong> The concerns clear within a minute, and the status changes from <em>Cannot start</em> to <em>Ready</em>.</li>
 </ol>
@@ -1393,7 +1393,7 @@ expand your VM. Each step shows when it started and how long it took: <strong>Im
 <tbody>
 <tr>
 <td><strong>Configuration → Network</strong></td>
-<td>one NIC on <strong><code>default/vmnet23</code></strong>: your VLAN's bridge, the same VLAN the VM had on vSphere (port group <code>vm-network</code>, VLAN 23)</td>
+<td>one NIC on <strong><code>default/vmnet23</code></strong>: your VLAN's bridge, the same VLAN the VM had on vSphere (port group <code>vlan23-vm-1</code>, VLAN 23)</td>
 </tr>
 <tr>
 <td><strong>Configuration → Storage</strong></td>
@@ -1526,7 +1526,7 @@ second run changes nothing. In order:</p>
 <tr>
 <td><code>stage</code></td>
 <td><code>automation/customize/stage.sh</code></td>
-<td>one cold <strong>Plan</strong> per class VM, <code>d1-&lt;vm&gt;</code>, <strong>not started</strong> (no warm plans: cold only, Demo 2 is coming soon)</td>
+<td>one cold <strong>Plan</strong> per class VM, <code>d1-&lt;vm&gt;</code>, <strong>not started</strong>, plus a warm <code>d2-&lt;vm&gt;</code> (Demo 2, coming soon: staged so you can see it, flagged by MTV, not runnable here)</td>
 </tr>
 <tr>
 <td><code>migration-test</code></td>
@@ -1553,7 +1553,7 @@ reads it from the vault at run time):</p>
 <span class="nt">spec</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">provider</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> source</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> name</span><span class="p">:</span><span class="w"> </span><span class="nv">ovedr-vcenter01</span><span class="p p-Indicator">,</span><span class="nt"> namespace</span><span class="p">:</span><span class="w"> </span><span class="nv">openshift-mtv</span><span class="w"> </span><span class="p p-Indicator">},</span><span class="nt"> destination</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> name</span><span class="p">:</span><span class="w"> </span><span class="nv">host</span><span class="p p-Indicator">,</span><span class="nt"> namespace</span><span class="p">:</span><span class="w"> </span><span class="nv">openshift-mtv</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w"> </span><span class="p p-Indicator">}</span>
 <span class="w">  </span><span class="nt">map</span><span class="p">:</span>
-<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> source</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> name</span><span class="p">:</span><span class="w"> </span><span class="nv">vm-network</span><span class="w"> </span><span class="p p-Indicator">},</span><span class="nt"> destination</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> type</span><span class="p">:</span><span class="w"> </span><span class="nv">multus</span><span class="p p-Indicator">,</span><span class="nt"> name</span><span class="p">:</span><span class="w"> </span><span class="nv">vmnet23</span><span class="p p-Indicator">,</span><span class="nt"> namespace</span><span class="p">:</span><span class="w"> </span><span class="nv">default</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> source</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> name</span><span class="p">:</span><span class="w"> </span><span class="nv">vlan23-vm-1</span><span class="w"> </span><span class="p p-Indicator">},</span><span class="nt"> destination</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> type</span><span class="p">:</span><span class="w"> </span><span class="nv">multus</span><span class="p p-Indicator">,</span><span class="nt"> name</span><span class="p">:</span><span class="w"> </span><span class="nv">vmnet23</span><span class="p p-Indicator">,</span><span class="nt"> namespace</span><span class="p">:</span><span class="w"> </span><span class="nv">default</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w"> </span><span class="p p-Indicator">}</span>
 <span class="nn">---</span>
 <span class="c1"># 3 · StorageMap: vSphere datastore → OpenShift storage class (ODF on site A)</span>
 <span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">forklift.konveyor.io/v1beta1</span>

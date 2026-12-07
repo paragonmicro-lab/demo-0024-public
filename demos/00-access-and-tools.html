@@ -1013,8 +1013,14 @@ addresses. The instructor gives you <code>N</code>, <code>A</code> and <code>B</
 <td>Site B console</td>
 <td><code>https://console-openshift-console.apps.&lt;B&gt;.demo.lab-paragonmicro.com</code></td>
 </tr>
+<tr>
+<td>ACM hub (both clusters, DR)</td>
+<td><code>https://console-openshift-console.apps.&lt;B&gt;.demo.lab-paragonmicro.com/multicloud/infrastructure/clusters/managed</code></td>
+</tr>
 </tbody>
 </table>
+<p>Bookmark all four. The <strong>ACM hub lives on site B</strong> and manages both clusters; each OpenShift console works on its own
+cluster. In the hub's cluster list, a cluster's name → <strong>Console URL</strong> opens that cluster's console in a new tab.</p>
 <hr />
 <h2 id="01-sign-in-to-vcenter-and-note-your-vms-address">0.1 Sign in to vCenter, and note your VM's address<a class="headerlink" href="#01-sign-in-to-vcenter-and-note-your-vms-address" title="Permanent link">&para;</a></h2>
 <ol>
@@ -1034,8 +1040,13 @@ addresses. The instructor gives you <code>N</code>, <code>A</code> and <code>B</
 <ol>
 <li>Open the <strong>site A</strong> console tab and choose <strong>Entra (SSO)</strong>. Your vCenter sign-in carries over.</li>
 <li>Do the same in the <strong>site B</strong> console tab.</li>
+<li>If a console opens on <strong>Fleet Management</strong> (the ACM view: <em>All Clusters</em>, possibly empty), switch the menu at the
+    top left to <strong>Core platform</strong>. That is the cluster's own view, where every demo starts. Use the ACM hub tab when a
+    demo says <em>on the hub</em>.</li>
 <li>In each, <strong>Home → Projects</strong> shows your own project, named your class ID (for example <code>student-01-0024-012</code>). You
-    are admin there.</li>
+    are admin there. Shared things live in other projects: MTV's providers, maps and plans in <strong><code>openshift-mtv</code></strong>, the
+    class's PostgreSQL template <code>ovedr-centos10-postgres</code> in <strong><code>openshift</code></strong> (turn on <strong>Show default projects</strong> in the
+    project menu, or pick <strong>All projects</strong>), and the VLAN networks <code>vmnet23/24/25</code> in <strong><code>default</code></strong>.</li>
 </ol>
 <hr />
 <h2 id="03-open-a-command-line">0.3 Open a command line<a class="headerlink" href="#03-open-a-command-line" title="Permanent link">&para;</a></h2>
